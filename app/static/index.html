@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Startpage</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css?v=4">
+  <link rel="stylesheet" href="/static/style.css?v=5">
   <script>
     // Theme vor dem ersten Paint setzen (kein Aufblitzen)
     try {
@@ -72,6 +72,17 @@
       <button class="btn small" id="btn-edit-done">Fertig</button>
     </div>
 
+    <section class="frequent glass" id="frequent" hidden>
+      <header class="frequent-head">
+        <span class="panel-icon freq"><svg class="i"><use href="#i-clock"/></svg></span>
+        <h2>Häufig genutzt</h2>
+        <button class="btn small" id="freq-reset" title="Zähler zurücksetzen">Zurücksetzen</button>
+      </header>
+      <div class="frequent-list" id="frequent-list"></div>
+    </section>
+
+    <nav class="main-tabs" id="main-tabs" aria-label="Bereiche"></nav>
+
     <main class="sections">
       <section class="panel glass" data-section="admin" id="sec-admin" hidden>
         <header class="panel-head">
@@ -136,10 +147,11 @@
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
       <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
       <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
     </defs>
   </svg>
 
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

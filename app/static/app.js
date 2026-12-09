@@ -13,7 +13,8 @@ const SEARCH_ENGINES = [
   ['Startpage', 'https://www.startpage.com/do/search?q=%s'],
 ];
 
-const state = { user: null, data: null, editing: false, status: {} };
+const TABS = ['admin', 'selfhosted', 'fav', 'all'];
+const state = { user: null, data: null, editing: false, status: {}, tab: (() => { try { return localStorage.getItem('sp-tab') || ''; } catch (e) { return ''; } })() };
 
 /* ---------------------------------------------------------------- API */
 async function api(method, path, body) {
@@ -150,8 +151,66 @@ function render() {
   if (d.admin) renderTiles('admin', d.admin);
   renderTiles('selfhosted', d.selfhosted);
   renderCategories(d.categories);
+  renderTabs();
+  renderFrequent(d.frequent || []);
   applySearch();
 }
+
+/* ---------------------------------------------------------------- Tabs */
+const TAB_NAME = { admin: 'Administration', selfhosted: 'Selbst gehostet', fav: 'Favoriten', all: 'Alle' };
+function availableTabs() { return TABS.filter(t => t !== 'admin' || state.data?.admin); }
+function renderTabs() {
+  const d = state.data, tabs = availableTabs();
+  if (!tabs.includes(state.tab)) state.tab = tabs[0];
+  const count = { admin: d.admin?.length || 0, selfhosted: d.selfhosted.length, fav: d.categories.reduce((n, c) => n + c.links.length, 0) };
+  const nav = $('#main-tabs');
+  nav.innerHTML = tabs.map(t =>
+    `<button type="button" data-tab="${t}" class="${t === state.tab ? 'on' : ''}">${TAB_NAME[t]}${count[t] ? ` <span class="n">${count[t]}</span>` : ''}</button>`).join('');
+}
+$('#main-tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  state.tab = b.dataset.tab;
+  try { localStorage.setItem('sp-tab', state.tab); } catch (err) { /* egal */ }
+  $$('#main-tabs button').forEach(x => x.classList.toggle('on', x === b));
+  applySearch();
+  window.scrollTo({ top: 0 });
+});
+function applyTab(searching) {
+  const single = state.tab !== 'all' && !searching;
+  document.body.classList.toggle('tab-single', single);
+  document.body.classList.toggle('searching', searching);
+  $$('.panel').forEach(p => p.classList.toggle('tab-hidden', single && p.dataset.section !== state.tab));
+}
+
+/* ---------------------------------------------------------------- Häufig genutzt */
+function renderFrequent(list) {
+  const box = $('#frequent');
+  box.hidden = !list.length;
+  $('#frequent-list').innerHTML = list.map(l => `
+    <a class="fq" href="${esc(l.url)}" ${l.new_tab ? 'target="_blank" rel="noopener"' : ''} data-id="${l.id}" title="${esc(l.title + ' · ' + l.url)}">
+      <span class="fq-icon">${iconHTML(l.icon, l.url, l.title)}</span>
+      <span class="fq-title">${esc(l.title)}</span>
+    </a>`).join('');
+}
+function trackClick(id) {
+  if (!id) return;
+  try { fetch(`/api/links/${id}/click`, { method: 'POST', keepalive: true, credentials: 'same-origin' }); } catch (e) { /* egal */ }
+}
+function onLinkClick(e) {
+  if (state.editing || e.target.closest('.edit-tools')) return;
+  const a = e.target.closest('a.tile, a.row, a.fq');
+  if (a) trackClick(+a.dataset.id);
+}
+document.addEventListener('click', onLinkClick);
+document.addEventListener('auxclick', e => { if (e.button === 1) onLinkClick(e); });
+document.addEventListener('visibilitychange', safe(async () => {
+  if (document.hidden || !state.user || state.editing || !$('#modal').hidden) return;
+  renderFrequent(await api('GET', '/api/frequent'));
+}));
+$('#freq-reset').addEventListener('click', safe(async () => {
+  if (!confirm('Zähler für „Häufig genutzt“ zurücksetzen?')) return;
+  await api('DELETE', '/api/frequent'); renderFrequent([]); toast('Zurückgesetzt');
+}));
 
 function editTools() {
   return `<div class="edit-tools"><button data-act="edit" title="Bearbeiten"><svg class="i"><use href="#i-edit"/></svg></button>` +
@@ -248,12 +307,13 @@ function restoreCollapsed() {
   let s = {}; try { s = JSON.parse(localStorage.getItem('sp-collapsed') || '{}'); } catch (e) { /* egal */ }
   $$('.panel').forEach(p => {
     const mode = sectionMode(p.dataset.section);
-    p.classList.toggle('collapsed', mode === 'collapsed' || (mode === 'remember' && !!s[p.dataset.section]));
+    // Im Tab-Modus (ein Bereich sichtbar) wird nie eingeklappt
+    p.classList.toggle('collapsed', state.tab === 'all' && (mode === 'collapsed' || (mode === 'remember' && !!s[p.dataset.section])));
   });
 }
 // Klick auf den ganzen Balken klappt auf/zu (außer auf Schaltflächen wie „+ Link“)
 $$('.panel-head').forEach(h => h.addEventListener('click', e => {
-  if (e.target.closest('button:not(.collapse), a, input')) return;
+  if (e.target.closest('button:not(.collapse), a, input') || state.tab !== 'all') return;
   const p = h.closest('.panel'); p.classList.toggle('collapsed');
   const s = {}; $$('.panel').forEach(x => (s[x.dataset.section] = x.classList.contains('collapsed')));
   try { localStorage.setItem('sp-collapsed', JSON.stringify(s)); } catch (e) { /* egal */ }
@@ -265,6 +325,7 @@ function applySearch() {
   const q = searchEl.value.trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
   let any = false;
+  applyTab(!!words.length);
   $$('.tile, .row').forEach(el => {
     const hit = !words.length || words.every(w => el.dataset.search.includes(w));
     el.classList.toggle('hide-search', !hit);
@@ -290,7 +351,7 @@ searchEl.addEventListener('keydown', e => {
   const q = searchEl.value.trim();
   if (!q) return;
   const first = $('.first-hit');
-  if (first && !e.shiftKey) { window.open(first.href, first.target || '_self'); return; }
+  if (first && !e.shiftKey) { trackClick(+first.dataset.id); window.open(first.href, first.target || '_self'); return; }
   if (/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/i.test(q) && !q.includes(' ')) {
     window.open(/^https?:/i.test(q) ? q : 'https://' + q, '_blank'); return;
   }

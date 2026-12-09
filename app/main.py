@@ -232,8 +232,45 @@ def dashboard(user=Depends(current_user)):
         "admin": links("admin") if user["is_admin"] else None,
         "selfhosted": links("selfhosted"),
         "categories": cats,
+        "frequent": frequent_links(user),
         "status": status_cache,
     }
+
+
+FREQUENT_LIMIT = 8
+
+
+def frequent_links(user):
+    """Die meistgenutzten Links des Benutzers (nur Links, die er auch sehen darf)."""
+    return db.q(
+        "SELECT l.*, c.clicks FROM link_clicks c JOIN links l ON l.id=c.link_id "
+        "WHERE c.user_id=? AND (l.owner_id=? OR (l.owner_id IS NULL AND (l.section='selfhosted' OR ?=1))) "
+        "ORDER BY c.clicks DESC, c.last_at DESC LIMIT ?",
+        (user["id"], user["id"], 1 if user["is_admin"] else 0, FREQUENT_LIMIT))
+
+
+@app.get("/api/frequent")
+def frequent(user=Depends(current_user)):
+    return frequent_links(user)
+
+
+@app.post("/api/links/{lid}/click")
+def click_link(lid: int, user=Depends(current_user)):
+    l = db.one("SELECT section, owner_id FROM links WHERE id=?", (lid,))
+    visible = l and (l["owner_id"] == user["id"] or
+                     (l["owner_id"] is None and (l["section"] == "selfhosted" or user["is_admin"])))
+    if not visible:
+        raise HTTPException(404, "Link nicht gefunden")
+    db.x("INSERT INTO link_clicks(user_id, link_id, clicks, last_at) VALUES(?,?,1,CURRENT_TIMESTAMP) "
+         "ON CONFLICT(user_id, link_id) DO UPDATE SET clicks=clicks+1, last_at=CURRENT_TIMESTAMP",
+         (user["id"], lid))
+    return {"ok": True}
+
+
+@app.delete("/api/frequent")
+def reset_frequent(user=Depends(current_user)):
+    db.x("DELETE FROM link_clicks WHERE user_id=?", (user["id"],))
+    return {"ok": True}
 
 
 @app.get("/api/status")

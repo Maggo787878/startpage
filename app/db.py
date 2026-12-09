@@ -48,6 +48,14 @@ CREATE TABLE IF NOT EXISTS links (
     new_tab INTEGER NOT NULL DEFAULT 1,
     position INTEGER NOT NULL DEFAULT 0
 );
+-- Klickzähler pro Benutzer (für "Häufig genutzt")
+CREATE TABLE IF NOT EXISTS link_clicks (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    link_id INTEGER NOT NULL REFERENCES links(id) ON DELETE CASCADE,
+    clicks INTEGER NOT NULL DEFAULT 0,
+    last_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, link_id)
+);
 CREATE INDEX IF NOT EXISTS idx_links_section ON links(section, owner_id);
 CREATE INDEX IF NOT EXISTS idx_links_cat ON links(category_id);
 """
