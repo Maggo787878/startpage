@@ -31,6 +31,22 @@ Der Admin wird nur beim allerersten Start angelegt – danach Passwort über *Ko
 * **Konto-Menü:** Einstellungen (Name, Theme, Suchmaschine, Hintergrundbild, Passwort), Benutzerverwaltung (Admins),
   Import/Export (JSON-Sicherung oder Browser-Lesezeichen als HTML – Ordner werden zu Kategorien).
 
+## Monitoring (unten auf der Startseite)
+
+- **Dienste:** „Alle Dienste laufen“ bzw. welche aus *Selbst gehostet* offline sind (nutzt die vorhandene Online-Prüfung).
+- **Proxmox (nur Administratoren, optional):** CPU, RAM, Festplatte je Node, laufende/gestoppte VMs und Container sowie Belegung der Storages.
+
+Einrichtung in Proxmox: *Datacenter → Permissions → API Tokens → Add* (z. B. Benutzer `startpage@pve`, Token-ID `monitor`,
+„Privilege Separation“ aus). Dem Benutzer unter *Permissions → Add → User Permission* die Rolle **PVEAuditor** auf Pfad `/` geben.
+Dann in der `.env` eintragen und `docker compose up -d` ausführen:
+
+```
+PVE_URL=https://pve.example.org:8006
+PVE_TOKEN_ID=startpage@pve!monitor
+PVE_TOKEN_SECRET=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+PVE_VERIFY_TLS=false      # true bei gültigem Zertifikat
+```
+
 ## Daten & Update
 
 Alles liegt in `./data` (SQLite-Datenbank `startpage.db` + Favicon-Cache). Sichern = diesen Ordner kopieren.

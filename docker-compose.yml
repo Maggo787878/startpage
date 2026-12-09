@@ -13,5 +13,11 @@ services:
       SESSION_DAYS: ${SESSION_DAYS:-30}         # wie lange man angemeldet bleibt
       COOKIE_SECURE: ${COOKIE_SECURE:-false}    # true, wenn nur über HTTPS (Reverse Proxy) erreichbar
       TZ: ${TZ:-Europe/Vienna}
+      # Optional: Proxmox-Monitoring (nur lesend, Token mit Rolle PVEAuditor)
+      PVE_URL: ${PVE_URL:-}                       # z. B. https://pve.mwonline.at:8006
+      PVE_TOKEN_ID: ${PVE_TOKEN_ID:-}             # z. B. startpage@pve!monitor
+      PVE_TOKEN_SECRET: ${PVE_TOKEN_SECRET:-}
+      PVE_VERIFY_TLS: ${PVE_VERIFY_TLS:-false}    # true bei gültigem Zertifikat
+      PVE_INTERVAL: ${PVE_INTERVAL:-15}           # Abfrage in Sekunden
     volumes:
       - ./data:/data

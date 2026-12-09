@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import db
+import pve
 
 PORT = int(os.environ.get("PORT", "8090"))
 STATUS_INTERVAL = int(os.environ.get("STATUS_INTERVAL", "60"))
@@ -276,6 +277,22 @@ def reset_frequent(user=Depends(current_user)):
 @app.get("/api/status")
 def status(_=Depends(current_user)):
     return status_cache
+
+
+@app.get("/api/monitor")
+def monitor(user=Depends(current_user)):
+    """Zusammenfassung für den Monitoring-Bereich: Dienste (Selbst gehostet) + Proxmox (nur Admins)."""
+    links = db.q("SELECT id, title FROM links WHERE section='selfhosted' AND owner_id IS NULL AND check_status=1 ORDER BY position, id")
+    checked = [l for l in links if l["id"] in status_cache]
+    offline = [l["title"] for l in checked if not status_cache[l["id"]]["online"]]
+    out = {
+        "services": {"total": len(links), "checked": len(checked),
+                     "online": len(checked) - len(offline), "offline": offline},
+        "pve": None,
+    }
+    if user["is_admin"] and pve.CONFIGURED:
+        out["pve"] = dict(pve.state)
+    return out
 
 
 # ---------------------------------------------------------------- links
@@ -707,6 +724,8 @@ async def startup():
     db.conn()
     db.ensure_admin(os.environ.get("ADMIN_USER", "admin"), os.environ.get("ADMIN_PASSWORD", "admin"))
     asyncio.create_task(status_loop())
+    if pve.CONFIGURED:
+        asyncio.create_task(pve.loop())
 
 
 # ---------------------------------------------------------------- static

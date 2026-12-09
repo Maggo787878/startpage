@@ -154,6 +154,7 @@ function render() {
   renderTabs();
   renderFrequent(d.frequent || []);
   applySearch();
+  refreshMonitor();
 }
 
 /* ---------------------------------------------------------------- Tabs */
@@ -206,6 +207,7 @@ document.addEventListener('auxclick', e => { if (e.button === 1) onLinkClick(e);
 document.addEventListener('visibilitychange', safe(async () => {
   if (document.hidden || !state.user || state.editing || !$('#modal').hidden) return;
   renderFrequent(await api('GET', '/api/frequent'));
+  refreshMonitor();
 }));
 $('#freq-reset').addEventListener('click', safe(async () => {
   if (!confirm('Zähler für „Häufig genutzt“ zurücksetzen?')) return;
@@ -318,6 +320,80 @@ $$('.panel-head').forEach(h => h.addEventListener('click', e => {
   const s = {}; $$('.panel').forEach(x => (s[x.dataset.section] = x.classList.contains('collapsed')));
   try { localStorage.setItem('sp-collapsed', JSON.stringify(s)); } catch (e) { /* egal */ }
 }));
+
+/* ---------------------------------------------------------------- Monitoring */
+const fmtBytes = b => {
+  const gb = b / 1073741824;
+  if (gb >= 1024) return (gb / 1024).toLocaleString('de-AT', { maximumFractionDigits: 1 }) + ' TB';
+  return gb.toLocaleString('de-AT', { maximumFractionDigits: gb >= 100 ? 0 : 1 }) + ' GB';
+};
+const pct = (a, b) => (b > 0 ? Math.min(100, Math.max(0, (a / b) * 100)) : 0);
+const barCls = p => (p >= 90 ? 'crit' : p >= 75 ? 'warn' : '');
+function bar(label, right, p) {
+  return `<div class="bar-row"><div class="bar-label"><span>${label}</span><span>${right}</span></div>
+    <div class="bar"><i class="${barCls(p)}" style="width:${p.toFixed(1)}%"></i></div></div>`;
+}
+function uptimeText(s) {
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
+  return d ? `${d} d ${h} h` : `${h} h ${Math.floor((s % 3600) / 60)} min`;
+}
+function renderMonitor(m) {
+  const box = $('#monitor'), body = $('#monitor-body'), chip = $('#mon-chip');
+  const sv = m.services, pv = m.pve;
+  if (!sv.total && !pv) { box.hidden = true; return; }
+  box.hidden = false;
+  let problems = sv.offline.length;
+  const cards = [];
+
+  if (sv.total) {
+    const allOk = !sv.offline.length;
+    cards.push(`<div class="mon-card"><h3><span class="mon-dot ${allOk ? '' : 'off'}"></span>Dienste<span class="sub">Selbst gehostet</span></h3>
+      <div class="mon-big">${sv.online}<small> / ${sv.total} online</small></div>
+      ${sv.offline.length ? `<div class="mon-list">${sv.offline.map(n => `<span class="mon-tag bad">${esc(n)}</span>`).join('')}</div>`
+        : `<div class="mon-msg">${sv.checked < sv.total ? 'Prüfung läuft …' : 'Alle Dienste sind erreichbar.'}</div>`}</div>`);
+  }
+
+  if (pv) {
+    if (!pv.ok) {
+      problems++;
+      cards.push(`<div class="mon-card"><h3><span class="mon-dot off"></span>Proxmox</h3>
+        <div class="mon-msg">Keine Verbindung: ${esc(pv.error || 'unbekannter Fehler')}</div></div>`);
+    } else {
+      for (const n of pv.nodes) {
+        if (!n.online) problems++;
+        const cpu = n.cpu * 100;
+        cards.push(`<div class="mon-card"><h3><span class="mon-dot ${n.online ? '' : 'off'}"></span>${esc(n.name)}<span class="sub">${n.online ? 'läuft seit ' + uptimeText(n.uptime) : 'offline'}</span></h3>
+          ${bar('CPU', `<b>${cpu.toFixed(0)} %</b> · ${n.maxcpu} Kerne`, cpu)}
+          ${bar('RAM', `<b>${fmtBytes(n.mem)}</b> / ${fmtBytes(n.maxmem)} · frei ${fmtBytes(n.maxmem - n.mem)}`, pct(n.mem, n.maxmem))}
+          ${bar('Festplatte', `<b>${fmtBytes(n.disk)}</b> / ${fmtBytes(n.maxdisk)} · frei ${fmtBytes(n.maxdisk - n.disk)}`, pct(n.disk, n.maxdisk))}</div>`);
+      }
+      const run = pv.guests.filter(g => g.running), stopped = pv.guests.filter(g => !g.running);
+      cards.push(`<div class="mon-card"><h3><span class="mon-dot"></span>VMs &amp; Container<span class="sub">Proxmox</span></h3>
+        <div class="mon-big">${run.length}<small> von ${pv.guests.length} laufen</small></div>
+        ${stopped.length ? `<div class="mon-msg">Gestoppt:</div><div class="mon-list">${stopped.map(g => `<span class="mon-tag">${esc(g.name)}</span>`).join('')}</div>`
+          : '<div class="mon-msg">Alle laufen.</div>'}</div>`);
+      if (pv.storage.length) {
+        cards.push(`<div class="mon-card"><h3>Speicher<span class="sub">Proxmox-Storages</span></h3>
+          ${pv.storage.map(s => bar(esc(s.name) + (pv.nodes.length > 1 && !s.shared ? ` <small>(${esc(s.node)})</small>` : ''),
+            `<b>${fmtBytes(s.disk)}</b> / ${fmtBytes(s.maxdisk)} · frei ${fmtBytes(s.maxdisk - s.disk)}`, pct(s.disk, s.maxdisk))).join('')}</div>`);
+      }
+    }
+  }
+
+  chip.className = 'mon-chip ' + (problems ? 'bad' : 'ok');
+  chip.textContent = problems ? `${problems} ${problems === 1 ? 'Problem' : 'Probleme'}` : 'Alles läuft';
+  body.innerHTML = cards.join('');
+}
+async function refreshMonitor() {
+  if (!state.user || document.hidden || $('#app-view').hidden) return;
+  try { renderMonitor(await api('GET', '/api/monitor')); } catch (e) { /* nächste Runde */ }
+}
+setInterval(refreshMonitor, 10000);
+$('#monitor-head').addEventListener('click', () => {
+  const m = $('#monitor'); m.classList.toggle('collapsed');
+  try { localStorage.setItem('sp-mon-collapsed', m.classList.contains('collapsed') ? '1' : ''); } catch (e) { /* egal */ }
+});
+try { $('#monitor').classList.toggle('collapsed', !!localStorage.getItem('sp-mon-collapsed')); } catch (e) { /* egal */ }
 
 /* ---------------------------------------------------------------- Suche */
 const searchEl = $('#search');

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Startpage</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css?v=6">
+  <link rel="stylesheet" href="/static/style.css?v=7">
   <script>
     // Theme vor dem ersten Paint setzen (kein Aufblitzen)
     try {
@@ -114,6 +114,16 @@
         <div class="panel-body"><div class="categories" id="categories"></div></div>
       </section>
     </main>
+    <section class="monitor glass" id="monitor" hidden>
+      <header class="monitor-head" id="monitor-head">
+        <button class="collapse" title="Ein-/Ausklappen"><svg class="i"><use href="#i-chevron"/></svg></button>
+        <span class="panel-icon mon"><svg class="i"><use href="#i-pulse"/></svg></span>
+        <h2>Monitoring</h2>
+        <span class="mon-chip" id="mon-chip"></span>
+      </header>
+      <div class="monitor-body" id="monitor-body"></div>
+    </section>
+
     <div class="no-results muted" id="no-results" hidden>Keine Treffer – <kbd>↵</kbd> für Websuche</div>
   </div>
 
@@ -147,11 +157,12 @@
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
       <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
       <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
     </defs>
   </svg>
 
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>
