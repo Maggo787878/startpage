@@ -161,7 +161,7 @@ const TAB_NAME = { admin: 'Administration', selfhosted: 'Selbst gehostet', fav: 
 function availableTabs() { return TABS.filter(t => t !== 'admin' || state.data?.admin); }
 function renderTabs() {
   const d = state.data, tabs = availableTabs();
-  if (!tabs.includes(state.tab)) state.tab = tabs[0];
+  if (!tabs.includes(state.tab)) state.tab = 'fav';   // Standard: Favoriten
   const count = { admin: d.admin?.length || 0, selfhosted: d.selfhosted.length, fav: d.categories.reduce((n, c) => n + c.links.length, 0) };
   const nav = $('#main-tabs');
   nav.innerHTML = tabs.map(t =>
