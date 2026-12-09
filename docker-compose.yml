@@ -1,6 +1,6 @@
 services:
   startpage:
-    build: ./app
+    image: ghcr.io/maggo787878/startpage:latest
     container_name: startpage
     restart: unless-stopped
     ports:
