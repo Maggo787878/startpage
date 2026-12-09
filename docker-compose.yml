@@ -1,0 +1,17 @@
+services:
+  startpage:
+    build: ./app
+    container_name: startpage
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8090}:8090"
+    environment:
+      PORT: 8090
+      ADMIN_USER: ${ADMIN_USER:-admin}          # nur beim allerersten Start: erster Admin
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}  # danach in der Oberfläche ändern!
+      STATUS_INTERVAL: ${STATUS_INTERVAL:-60}   # Online-Prüfung der Dienste in Sekunden
+      SESSION_DAYS: ${SESSION_DAYS:-30}         # wie lange man angemeldet bleibt
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}    # true, wenn nur über HTTPS (Reverse Proxy) erreichbar
+      TZ: ${TZ:-Europe/Vienna}
+    volumes:
+      - ./data:/data

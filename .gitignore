@@ -1,0 +1,5 @@
+# Laufzeitdaten (Datenbank, Favicon-Cache) und Zugangsdaten nie einchecken
+data/
+.env
+__pycache__/
+*.pyc

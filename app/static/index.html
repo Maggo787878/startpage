@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Startpage</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css?v=4">
+  <script>
+    // Theme vor dem ersten Paint setzen (kein Aufblitzen)
+    try {
+      const t = localStorage.getItem('sp-theme'); if (t) document.documentElement.dataset.theme = t;
+      const l = JSON.parse(localStorage.getItem('sp-look') || 'null'), r = document.documentElement.style;
+      if (l) { l.colors.forEach((c, i) => r.setProperty('--c' + (i + 1), c)); r.setProperty('--mix', (20 + l.intensity * 0.6) + '%'); if (l.accent) r.setProperty('--user-accent', l.accent); }
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+    <div class="wallpaper"></div>
+  </div>
+
+  <!-- Login -->
+  <main id="login-view" class="login-view" hidden>
+    <form id="login-form" class="glass login-card" autocomplete="on">
+      <div class="login-logo"><img src="/static/favicon.svg" alt=""></div>
+      <h1>Startpage</h1>
+      <p class="muted">Bitte melde dich an</p>
+      <input class="field" name="username" placeholder="Benutzername" autocomplete="username" required autofocus>
+      <input class="field" name="password" type="password" placeholder="Passwort" autocomplete="current-password" required>
+      <div class="form-error" id="login-error"></div>
+      <button class="btn primary wide" type="submit">Anmelden</button>
+    </form>
+  </main>
+
+  <!-- App -->
+  <div id="app-view" hidden>
+    <header class="topbar glass">
+      <div class="brand"><img src="/static/favicon.svg" alt=""><span>Startpage</span></div>
+      <label class="search">
+        <svg class="i"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="Suchen oder Web durchsuchen …" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </label>
+      <div class="actions">
+        <button class="icon-btn" id="btn-edit" title="Bearbeiten"><svg class="i"><use href="#i-edit"/></svg></button>
+        <button class="icon-btn" id="btn-theme" title="Erscheinungsbild"><svg class="i"><use href="#i-auto"/></svg></button>
+        <div class="menu-wrap">
+          <button class="avatar" id="btn-user" title="Konto"></button>
+          <div class="menu glass" id="user-menu" hidden>
+            <div class="menu-head"><strong id="menu-name"></strong><span class="muted" id="menu-role"></span></div>
+            <button data-act="settings"><svg class="i"><use href="#i-gear"/></svg>Einstellungen</button>
+            <button data-act="users" class="admin-only"><svg class="i"><use href="#i-users"/></svg>Benutzerverwaltung</button>
+            <button data-act="import"><svg class="i"><use href="#i-upload"/></svg>Import / Export</button>
+            <hr>
+            <button data-act="logout"><svg class="i"><use href="#i-logout"/></svg>Abmelden</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="clock" id="clock">--:--</div>
+      <div class="greeting"><span id="greeting"></span> · <span id="date"></span></div>
+    </section>
+
+    <div class="edit-banner glass" id="edit-banner" hidden>
+      <svg class="i"><use href="#i-edit"/></svg>
+      Bearbeitungsmodus – Elemente per Drag &amp; Drop verschieben, anklicken zum Bearbeiten.
+      <button class="btn small" id="btn-edit-done">Fertig</button>
+    </div>
+
+    <main class="sections">
+      <section class="panel glass" data-section="admin" id="sec-admin" hidden>
+        <header class="panel-head">
+          <button class="collapse" title="Ein-/Ausklappen"><svg class="i"><use href="#i-chevron"/></svg></button>
+          <span class="panel-icon admin"><svg class="i"><use href="#i-shield"/></svg></span>
+          <h2>Administration</h2><span class="count"></span>
+          <button class="btn small add edit-only" data-add="admin"><svg class="i"><use href="#i-plus"/></svg>Link</button>
+        </header>
+        <div class="panel-body"><div class="tiles" data-container="admin"></div></div>
+      </section>
+
+      <section class="panel glass" data-section="selfhosted" id="sec-selfhosted">
+        <header class="panel-head">
+          <button class="collapse" title="Ein-/Ausklappen"><svg class="i"><use href="#i-chevron"/></svg></button>
+          <span class="panel-icon selfhosted"><svg class="i"><use href="#i-server"/></svg></span>
+          <h2>Selbst gehostet</h2><span class="count"></span>
+          <button class="btn small add edit-only admin-only" data-add="selfhosted"><svg class="i"><use href="#i-plus"/></svg>Link</button>
+        </header>
+        <div class="panel-body"><div class="tiles" data-container="selfhosted"></div></div>
+      </section>
+
+      <section class="panel glass" data-section="fav" id="sec-fav">
+        <header class="panel-head">
+          <button class="collapse" title="Ein-/Ausklappen"><svg class="i"><use href="#i-chevron"/></svg></button>
+          <span class="panel-icon fav"><svg class="i"><use href="#i-star"/></svg></span>
+          <h2>Favoriten</h2><span class="count"></span>
+          <button class="btn small add" data-add="category"><svg class="i"><use href="#i-plus"/></svg>Kategorie</button>
+        </header>
+        <div class="panel-body"><div class="categories" id="categories"></div></div>
+      </section>
+    </main>
+    <div class="no-results muted" id="no-results" hidden>Keine Treffer – <kbd>↵</kbd> für Websuche</div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal glass" role="dialog" aria-modal="true">
+      <header><h3 id="modal-title"></h3><button class="icon-btn" data-close title="Schließen"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div class="toast glass" id="toast" hidden></div>
+
+  <!-- Icons (eigene, Lucide-ähnliche Strichzeichnungen) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></symbol>
+      <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 9M22 21v-1a6 6 0 0 0-4-5.6"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h11"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></symbol>
+      <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+      <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="/static/app.js?v=4"></script>
+</body>
+</html>
